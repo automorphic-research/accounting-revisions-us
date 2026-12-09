@@ -1,0 +1,11 @@
+cik,ticker,entity_name,total_material_revisions,little_r_silent_count,big_r_amended_count,split_adjusted_count,downward_non_split_count,downward_ratio,max_abs_delta_pct_non_split,worst_downward_net_income_pct,median_lag_days,item_402_count,auditor_change_401_count,late_filing_nt_count,delisting_flag_count
+0000007084,ADM,Archer-Daniels-Midland Co,23,21,2,0,20,0.8696,5.412203,0.0,364.0,1,0,2,2
+0000040545,GE,GENERAL ELECTRIC COMPANY,306,292,0,14,236,0.8082,15.75,-1.32409,364.0,0,2,0,4
+0000104169,WMT,Walmart Inc.,15,8,0,7,8,1.0,0.035714,-0.02933,363.0,0,0,0,4
+0000320193,AAPL,Apple Inc.,49,13,13,23,4,0.1538,0.574163,0.0,187.0,0,0,0,6
+0000789019,MSFT,MICROSOFT CORP,59,53,0,6,2,0.0377,0.441276,0.0,366.0,0,0,0,1
+0000794367,M,"Macy's, Inc.",101,101,0,0,52,0.5149,1.023256,-0.571429,368.0,0,0,0,0
+0001045810,NVDA,NVIDIA CORP,26,12,0,14,5,0.4167,0.469005,-0.465628,181.0,0,0,1,0
+0001318605,TSLA,"Tesla, Inc.",50,35,0,15,24,0.6857,0.263801,-0.052774,365.0,0,0,0,0
+0001375365,SMCI,"Super Micro Computer, Inc.",93,11,73,9,43,0.5119,0.453064,-0.213886,994.0,1,3,13,15
+0001652044,GOOGL,Alphabet Inc.,16,9,0,7,0,0.0,0.090273,0.0,367.0,0,0,0,0

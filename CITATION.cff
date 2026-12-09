@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Automorphic Revisions (accounting-revisions-us): Open-Source US SEC XBRL Silent Financial Revision and Accounting Red-Flag Ledger"
+message: "If you use this software or dataset in quantitative research, auditing, or academic work, please cite it as below."
+type: software
+authors:
+  - name: "Automorphic Research"
+    website: "https://automorphic-research.github.io"
+    email: "automorphic.ops@gmail.com"
+repository-code: "https://github.com/automorphic-research/accounting-revisions-us"
+url: "https://automorphic-research.github.io"
+abstract: "Open-source point-in-time US SEC XBRL silent financial revision ('Little-r' vs 'Big-R') and accounting red-flag ledger rebuilt exclusively from public-domain SEC EDGAR companyfacts and submissions APIs (17 U.S.C. 105)."
+keywords:
+  - quantitative-finance
+  - sec-edgar
+  - xbrl
+  - little-r-revisions
+  - financial-restatements
+  - point-in-time
+  - accounting-quality
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-09"

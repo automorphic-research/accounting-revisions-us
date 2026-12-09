@@ -1,0 +1,25 @@
+{
+  "schema": "automorphic_accounting_revisions_manifest_v1",
+  "scope": "full_us_sec_bulk_universe",
+  "generated_utc": "2026-12-09T14:22:09+00:00",
+  "license": "CC BY 4.0",
+  "source_authority": "U.S. SEC EDGAR Official Public XBRL Companyfacts & Submissions APIs (17 U.S.C. 105)",
+  "clean_room_guarantee": "Rebuilt exclusively from public SEC EDGAR JSON/ZIP endpoints; zero proprietary vendor data included; split-adjusted per-share changes explicitly flagged; exact acceptanceDateTime used when available and filing_date_only labeled honestly otherwise.",
+  "artifacts": {
+    "xbrl_silent_revisions.parquet": {
+      "bytes": 13515356,
+      "sha256": "f07580435abc79bd6d89c07c2a8dadc062bb96d6f52b52baf6438c6c49fb98b6",
+      "rows": 270764
+    },
+    "accounting_red_flags.parquet": {
+      "bytes": 4401819,
+      "sha256": "de1f530ad259bbe67776530d436b63ad0bb625a63903d6d676c07b5ef75f1d86",
+      "rows": 143990
+    },
+    "issuer_revision_scorecard.parquet": {
+      "bytes": 582867,
+      "sha256": "c22e64b8d09dd92621896624adb136119ef87f6b6a10e93ab70c60d56f4245a8",
+      "rows": 15854
+    }
+  }
+}

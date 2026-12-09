@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automorphic-revisions"
+version = "0.1.0"
+description = "Open-source point-in-time US SEC XBRL silent financial revision ('Little-r' vs 'Big-R') and accounting red-flag ledger."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Automorphic Research", email = "automorphic.ops@gmail.com" }
+]
+keywords = [
+  "quantitative-finance",
+  "sec-edgar",
+  "xbrl",
+  "financial-restatements",
+  "little-r-revisions",
+  "point-in-time",
+  "accounting-quality",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Office/Business :: Financial :: Accounting",
+  "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = [
+  "pandas>=2.0.0",
+  "pyarrow>=14.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "ruff>=0.6.0", "duckdb>=1.0.0"]
+
+[project.urls]
+Homepage = "https://automorphic-research.github.io"
+Repository = "https://github.com/automorphic-research/accounting-revisions-us"
+Issues = "https://github.com/automorphic-research/accounting-revisions-us/issues"
+
+[project.scripts]
+automorphic-revisions = "automorphic_revisions.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 115
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

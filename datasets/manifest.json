@@ -1,0 +1,40 @@
+{
+  "schema": "automorphic_accounting_revisions_manifest_v1",
+  "scope": "live_benchmark_10_ciks",
+  "generated_utc": "2026-12-09T13:38:04+00:00",
+  "license": "CC BY 4.0",
+  "source_authority": "U.S. SEC EDGAR Official Public XBRL Companyfacts & Submissions APIs (17 U.S.C. 105)",
+  "clean_room_guarantee": "Rebuilt exclusively from public SEC EDGAR JSON/ZIP endpoints; zero proprietary vendor data included; split-adjusted per-share changes explicitly flagged; exact acceptanceDateTime used when available and filing_date_only labeled honestly otherwise.",
+  "artifacts": {
+    "xbrl_silent_revisions.parquet": {
+      "bytes": 59154,
+      "sha256": "d0d267e93fe3f7c0556456c5e2d9db19e7e05163eb62c48e29bccf07c9e45f29",
+      "rows": 738
+    },
+    "xbrl_silent_revisions.csv": {
+      "bytes": 384073,
+      "sha256": "5b48e42d85f3a7ea7e1325ee530d8368dc706b4d44a360155f82ae3f36326312",
+      "rows": 738
+    },
+    "accounting_red_flags.parquet": {
+      "bytes": 10801,
+      "sha256": "a63f589bf9a8687624fa942f07c12f9823bdad100b02e0e04c738b2acc47f35e",
+      "rows": 56
+    },
+    "accounting_red_flags.csv": {
+      "bytes": 12989,
+      "sha256": "ca2e9e5bf345046c9b619751f95f017bc9d00987fc031fd4790ef071b5f55c12",
+      "rows": 56
+    },
+    "issuer_revision_scorecard.parquet": {
+      "bytes": 13369,
+      "sha256": "d877a22b0c405a2628f7d9d45d1d344398aafa13e56f4b98cf82d44ade66ead9",
+      "rows": 10
+    },
+    "issuer_revision_scorecard.csv": {
+      "bytes": 1136,
+      "sha256": "5873e14f136263393afd13adeea6e221d5f7bc9b871c771f0317b4a8e2aec276",
+      "rows": 10
+    }
+  }
+}

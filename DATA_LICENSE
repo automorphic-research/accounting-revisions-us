@@ -1,0 +1,11 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Copyright (c) 2026 Automorphic Research
+
+All public-domain-derived datasets, manifests, and research reports in `datasets/`
+and `reports/` are licensed under the Creative Commons Attribution 4.0 International
+License (https://creativecommons.org/licenses/by/4.0/).
+
+Primary source authority: U.S. Securities and Exchange Commission (SEC) EDGAR
+public XBRL companyfacts and submissions APIs (17 U.S.C. § 105 public domain).
+Zero proprietary vendor data or exchange market data is redistributed.
