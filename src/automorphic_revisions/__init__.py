@@ -1,4 +1,4 @@
-"""Automorphic Revisions: Open-source US SEC XBRL silent revision & red-flag ledger."""
+"""Heuristic SEC XBRL comparative changes and filing red flags."""
 
 from automorphic_revisions.manifest import verify_manifest, write_manifest
 from automorphic_revisions.parser import (

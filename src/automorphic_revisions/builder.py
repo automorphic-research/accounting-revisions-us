@@ -1,12 +1,4 @@
-"""Dual-mode clean-room SEC EDGAR revision ledger builder.
-
-Modes:
-  1. `build_from_ciks`: Live API fetch for a targeted list of SEC CIKs (seconds; ideal for
-     verifiable benchmark datasets, CI tests, and rapid issuer audits).
-  2. `build_from_bulk_zips`: Streaming pass over official SEC bulk archives
-     (`companyfacts.zip` + `submissions.zip`) for full-universe 2009-2026 US coverage
-     with bounded memory (designed for Kaggle/cloud zero-local-VPN execution).
-"""
+"""Build the comparative-change ledger from SEC API responses or bulk snapshots."""
 
 from __future__ import annotations
 
@@ -14,6 +6,7 @@ import json
 import time
 import urllib.request
 import zipfile
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +71,15 @@ REVISION_COLUMNS: list[str] = [
     "lag_days",
     "first_sec_url",
     "revised_sec_url",
+    "prev_value",
+    "delta_vs_prev_abs",
+    "delta_vs_prev_pct",
+    "direction",
+    "direction_vs_prev",
+    "revision_class",
+    "heuristic_rule_basis",
+    "label_known_at_date",
+    "retrospective_future_402_days",
 ]
 
 RED_FLAG_COLUMNS: list[str] = [
@@ -124,6 +126,10 @@ def _write_outputs(
         pd.DataFrame(revisions, columns=REVISION_COLUMNS)
         if revisions
         else pd.DataFrame(columns=REVISION_COLUMNS)
+    )
+    # Keep audit distances integral in both formats, including all-missing batches.
+    rev_df = rev_df.astype(
+        {"retrospective_future_402_days": "Int64", "delta_pct": "float64", "delta_vs_prev_pct": "float64"}
     )
     rf_df = (
         pd.DataFrame(red_flags, columns=RED_FLAG_COLUMNS)
@@ -201,12 +207,17 @@ def build_from_bulk_zips(
     max_ciks: int | None = None,
     write_csv: bool = False,
 ) -> dict[str, Any]:
-    """Streaming full-universe build from official SEC bulk companyfacts.zip & submissions.zip."""
+    """Read company facts and recent and historical filing blocks one CIK at a time."""
     all_revs: list[dict[str, Any]] = []
     all_flags: list[dict[str, Any]] = []
 
     with zipfile.ZipFile(companyfacts_zip, "r") as zf_cf, zipfile.ZipFile(submissions_zip, "r") as zf_sub:
         sub_names = set(zf_sub.namelist())
+        shards: dict[str, list[str]] = defaultdict(list)
+        for member in sub_names:
+            prefix, separator, suffix = member.partition("-submissions-")
+            if separator and prefix.startswith("CIK") and suffix.endswith(".json"):
+                shards[f"{prefix}.json"].append(member)
         cf_names = sorted(n for n in zf_cf.namelist() if n.startswith("CIK") and n.endswith(".json"))
         if max_ciks is not None:
             cf_names = cf_names[:max_ciks]
@@ -223,6 +234,11 @@ def build_from_bulk_zips(
                 except Exception:
                     sub = None
             if sub is not None:
+                for member in sorted(shards.get(name, [])):
+                    shard = json.loads(zf_sub.read(member))
+                    # EDGAR shards use column arrays at the root. Also accept wrapped filing blocks.
+                    filings = shard.get("filings", shard)
+                    sub.setdefault("_extra_filings", []).append(filings.get("recent", filings))
                 all_flags.extend(extract_red_flags_from_submission(sub))
             all_revs.extend(extract_revisions_from_companyfacts(cf, submission=sub))
 

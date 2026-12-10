@@ -30,11 +30,11 @@ def write_manifest(
         "scope": scope,
         "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "license": "CC BY 4.0",
-        "source_authority": "U.S. SEC EDGAR Official Public XBRL Companyfacts & Submissions APIs (17 U.S.C. 105)",
+        "license_scope": "Automorphic Research's curated compilation and original documentation.",
+        "source_authority": "U.S. SEC EDGAR public XBRL Companyfacts and Submissions.",
         "clean_room_guarantee": (
-            "Rebuilt exclusively from public SEC EDGAR JSON/ZIP endpoints; zero proprietary vendor "
-            "data included; split-adjusted per-share changes explicitly flagged; exact acceptanceDateTime "
-            "used when available and filing_date_only labeled honestly otherwise."
+            "Built from SEC EDGAR numerical facts and filing metadata. Per-share split matches "
+            "are heuristic. Missing revised acceptance times are labeled filing_date_only."
         ),
         "artifacts": artifacts,
     }

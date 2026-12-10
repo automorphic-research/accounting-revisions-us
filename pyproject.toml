@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "automorphic-revisions"
 version = "0.1.0"
-description = "Open-source point-in-time US SEC XBRL silent financial revision ('Little-r' vs 'Big-R') and accounting red-flag ledger."
+description = "v0.1.0-preview heuristic SEC XBRL comparative-change and filing red-flag ledger. Not yet PIT-ready for direct backtest ingestion."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -16,10 +16,8 @@ keywords = [
   "quantitative-finance",
   "sec-edgar",
   "xbrl",
-  "financial-restatements",
-  "little-r-revisions",
-  "point-in-time",
-  "accounting-quality",
+  "comparative-reporting",
+  "filing-metadata",
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",

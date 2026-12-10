@@ -18,7 +18,7 @@ from automorphic_revisions.manifest import verify_manifest
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="automorphic-revisions",
-        description="Open-source US SEC XBRL silent financial revision & red-flag ledger.",
+        description="v0.1.0-preview heuristic SEC XBRL comparative-change and filing red-flag ledger.",
     )
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -38,7 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_bulk = sub.add_parser(
         "build-bulk",
-        help="Build full-universe ledger from official SEC companyfacts.zip & submissions.zip.",
+        help="Build a ledger of matching CIKs from SEC companyfacts.zip and submissions.zip.",
     )
     p_bulk.add_argument("--companyfacts-zip", required=True)
     p_bulk.add_argument("--submissions-zip", required=True)

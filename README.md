@@ -1,89 +1,96 @@
-# `automorphic-revisions` (`accounting-revisions-us`)
+# Automorphic Revisions
 
 [![CI](https://github.com/automorphic-research/accounting-revisions-us/actions/workflows/ci.yml/badge.svg)](https://github.com/automorphic-research/accounting-revisions-us/actions/workflows/ci.yml)
-[![Hugging Face Dataset](https://img.shields.io/badge/Hugging%20Face-us--accounting--revisions--pit-ffd21e?logo=huggingface&logoColor=000)](https://huggingface.co/datasets/automorphic-research/us-accounting-revisions-pit)
-[![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776ab)](https://github.com/automorphic-research/accounting-revisions-us/blob/main/pyproject.toml)
-[![Code License: MIT](https://img.shields.io/badge/code-MIT-2ea043)](./LICENSE)
-[![Data License: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-0969da)](./DATA_LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/automorphic-revisions)](https://pypi.org/project/automorphic-revisions/)
+[![Hugging Face dataset](https://img.shields.io/badge/Hugging%20Face-us--accounting--revisions--pit-ffd21e)](https://huggingface.co/datasets/automorphic-research/us-accounting-revisions-pit)
+[![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776ab)](pyproject.toml)
+[![Code license MIT](https://img.shields.io/badge/code-MIT-2ea043)](LICENSE)
+[![Compilation license CC BY 4.0](https://img.shields.io/badge/compilation-CC%20BY%204.0-0969da)](DATA_LICENSE)
 
-**Open-source point-in-time U.S. SEC XBRL silent financial revision ("Little-r" vs. "Big-R") and accounting red-flag ledger across 15,854 U.S. issuers — rebuilt 100% from public-domain SEC EDGAR APIs (`17 U.S.C. § 105`).**
+**v0.1.0-preview** is a heuristic SEC XBRL comparative-change and filing red-flag ledger. The Python package version is `0.1.0`. The published tables are **not yet point-in-time (PIT) ready for direct backtest ingestion**. Use them to locate changes to a reported number and inspect the underlying filings.
 
-> Built by **[Automorphic Research](https://automorphic-research.github.io)** (得一研究) · [GitHub Org](https://github.com/automorphic-research) · [Companion PIT Auditor (`pit-spine-us`)](https://github.com/automorphic-research/pit-spine-us)  
-> **Code License**: `MIT` · **Public-Domain-Derived Datasets & Reports**: `CC BY 4.0`
+## What the published snapshot counts
 
----
+The v0.1.0 Hugging Face snapshot contains **15,854 filtered CIKs** with at least one matching record in the SEC bulk snapshot. Of these, 11,088 have comparative-change rows and 4,766 have filing flags only. The snapshot ticker is blank for 10,178 CIKs. This selection does not establish a historical investable U.S. common-stock universe or measure survivorship bias. [Dataset](https://huggingface.co/datasets/automorphic-research/us-accounting-revisions-pit) · [Full snapshot manifest](datasets/full_us_manifest.json)
 
-## Full-Universe Empirical Snapshot (15,854 U.S. SEC Registrants · Zero Survivorship Bias)
+| Table | Counting unit | Published snapshot |
+|---|---|---|
+| `xbrl_silent_revisions` | Changed fact for an exact tag, unit and period in a revised accession | 270,764 rows across 75,573 revised accessions, including 213,796 rows labeled `little_r_silent`, 44,543 labeled `big_r_amended` and 12,425 split-ratio matches |
+| `accounting_red_flags` | Accession, flag type and item code | 143,990 records across 140,079 distinct accessions. A single filing can carry multiple flags. |
+| `issuer_revision_scorecard` | One CIK across the full build window | 15,854 rows. Joining these aggregates to earlier dates exposes later filings. |
 
-Built end-to-end from official SEC bulk archives (`companyfacts.zip` + `submissions.zip`) into **17.7 MB** of zstd-compressed Parquet hosted on Hugging Face ([Report #002](./reports/001-silent-revision-iceberg/report.md)):
+**Audit of the published snapshot, 2026-12-10**
 
-| Dataset Table (Hugging Face Parquet) | Rows | Compressed Size | Key Empirical Finding |
-|---|---:|---:|---|
-| **`xbrl_silent_revisions.parquet`** | **270,764** | `12.9 MB` | **82.8% (213,796)** of non-split revisions are unannounced **"Little-r" silent revisions** (vs. **44,543** Big-R amended); **60.85%** revise prior numbers **downward**; median hidden lag = **365.0 days** |
-| **`accounting_red_flags.parquet`** | **143,990** | `4.2 MB` | **74,332** `NT 10-K/Q/20-F` late filings · **22,272** `8-K 4.01` auditor changes · **21,984** `8-K 3.01` delisting notices · **14,164** `Form 25/25-NSE` · **6,203** `8-K 4.02` non-reliance restatements |
-| **`issuer_revision_scorecard.parquet`** | **15,854** | `569 KB` | Issuer-level silent revision frequency, downward ratio, worst net-income markdown, median lag, and red-flag counts (including delisted & bankrupt issuers) |
+- **Look-ahead.** Of 4,050 fact rows with a same-issuer Item 4.02 filed 1–90 days later, **2,228 were labeled `big_r_amended` solely on that future evidence**. They had neither a `/A` form nor a prior/same-day notice in the 90-day window. Keep the published `big_r_amended` labels and the full-window scorecard out of historical backtest joins. The parser fix takes effect on rebuild.
+- **Period dates.** 532 rows have `period_end < 2009-01-01`. The earliest is 1967-05-25, a since-inception cash-flow context for TENX (CIK `0000034956`). The earliest `first_filed_date` is 2009-04-30. For 419 rows the period ends after the first filing date. In 3 of those rows it also ends after the revised filing date.
+- **Time precision.** 24,459 rows have `available_at_precision = filing_date_only`. Another measurement, `first_available_at_utc = unknown`, applies to 32,076 rows. These count revised and first filings respectively and may overlap. Where an acceptance time exists, the parser adds a configurable delay (five minutes by default). The resulting time is an estimate.
+- **Direction and timing.** Against the first reported value, 60.85% of all non-split fact rows are downward, compared with 60.03% within `little_r_silent`. The median filing-date gap is 365 days, consistent with annual comparative reporting. Neither filing date identifies when an error was discovered.
 
----
+**GE (CIK `0000040545`) is a negative control for ASC 205-20 discontinued-operations reclassifications.** The benchmark has 292 `little_r_silent` fact rows across 44 revised accessions for GE. Its 2024 Form 10-K, Note 2, describes discontinued operations following the GE Vernova and GE HealthCare spin-offs. One separation can change many prior-period figures in routine comparatives. Establishing the cause of an individual row requires reviewing the filing. [GE 2024 Form 10-K, Note 2](https://www.sec.gov/Archives/edgar/data/40545/000004054525000015/ge-20241231.htm) · [Snapshot audit report](reports/001-silent-revision-iceberg/report.md)
 
-## Query All 15,854 U.S. Issuers Instantly with DuckDB (Zero Download)
+## Reading new parser output
+
+The parser compares consecutive unambiguous observations within a CIK, taxonomy, raw XBRL tag, unit, period start and period end. It emits a changed value if it clears both the absolute and relative thresholds against **either** the first or the immediately preceding observation. Defaults are 1% and $100,000, or 1% and $0.02 per share. These are screening thresholds. A change of tag is outside this comparison.
+
+| Columns | Meaning |
+|---|---|
+| `first_value`, `delta_abs`, `delta_pct`, `direction` | Change from the first observation. Both delta fields are signed. Percent changes are fractions (0.10 = 10%). |
+| `prev_value`, `delta_vs_prev_abs`, `delta_vs_prev_pct`, `direction_vs_prev` | Change from the preceding observation, including observations below the screening thresholds. A return to the first value can have `direction = unchanged` and a material downward step. Percent change is missing at a zero baseline and the absolute threshold applies. |
+| `revision_class`, `revision_type` | Identical heuristic bucket in new output. `revision_type` is also present in the published snapshots. |
+| `heuristic_rule_basis` | First matching rule in the order below. |
+| `label_known_at_date` | Equals `revised_filed_date`. The label uses filing **dates**. A same-day Item 4.02 could have arrived later in the session. |
+| `retrospective_future_402_days` | Days to the nearest later Item 4.02 within 1–90 days, blank otherwise. **Retrospective audit metadata only. Exclude from PIT features.** |
+
+The following rules select one bucket per changed fact. None establishes an SEC accounting-error verdict or links an Item 4.02 to a specific fact.
+
+| Priority | `heuristic_rule_basis` | `revision_class` | Evidence |
+|---:|---|---|---|
+| 1 | `form_amendment_suffix` | `big_r_amended` | The revised periodic filing is a `/A` form. |
+| 2 | `prior_or_same_day_item_402` | `big_r_amended` | The same issuer filed an Item 4.02 on the revision date or in the preceding 90 days. |
+| 3 | `split_ratio_heuristic` | `split_adjusted_per_share` | The per-share ratio matches a common split multiplier within rounding tolerance. |
+| 4 | `unamended_comparative_change` | `little_r_silent` | The routine comparative changed and none of the preceding rules matched. |
+
+## Querying the data
+
+DuckDB can query the Hugging Face Parquet remotely without pre-downloading the full file. The `hf://` path requires network access and the `httpfs` extension. This query counts fact rows, revised filings and issuers separately. [DuckDB Hugging Face support](https://duckdb.org/docs/current/core_extensions/httpfs/hugging_face)
 
 ```sql
-SELECT cik, ticker, entity_name,
-       little_r_silent_count, big_r_amended_count,
-       downward_non_split_count, item_402_count,
-       auditor_change_401_count, late_filing_nt_count
-FROM 'hf://datasets/automorphic-research/us-accounting-revisions-pit/issuer_revision_scorecard.parquet'
-WHERE item_402_count >= 2
-ORDER BY big_r_amended_count DESC
-LIMIT 15;
-```
+INSTALL httpfs;
+LOAD httpfs;
 
-Or inspect silent downward net-income revisions with exact SEC filing URLs and `available_at` timestamps:
-
-```sql
-SELECT ticker, entity_name, period_end,
-       first_filed_date, revised_filed_date, lag_days,
-       first_value, revised_value, round(delta_pct * 100, 2) AS delta_pct_100,
-       revised_sec_url
+SELECT revision_type,
+       count(*) AS fact_rows,
+       count(DISTINCT revised_accession) AS revised_filings,
+       count(DISTINCT cik) AS issuers
 FROM 'hf://datasets/automorphic-research/us-accounting-revisions-pit/xbrl_silent_revisions.parquet'
-WHERE revision_type = 'little_r_silent'
-  AND canonical_metric = 'net_income'
-  AND is_downward_revision = TRUE
-ORDER BY delta_abs ASC
-LIMIT 20;
+GROUP BY revision_type
+ORDER BY revision_type;
 ```
 
----
+For an offline query, replace the `FROM` path with a local Parquet file. The checked-in `datasets/xbrl_silent_revisions.parquet` contains the 10-issuer benchmark. A downloaded copy of the full snapshot supports the same query.
 
-## Honest Accounting & Engineering Boundaries
+## Verifying and rebuilding
 
-- **Same-Tag Strictness**: Revisions are computed strictly within the exact `(raw_xbrl_tag, unit, period_start, period_end)` key so accounting-standard tag transitions (e.g., ASC 606) never produce spurious differences.
-- **Split-Adjustment Guard**: Per-share changes matching standard forward/reverse split multipliers (including 2-decimal EPS rounding tolerance for reverse splits like GE 1-for-8) are isolated into `split_adjusted_per_share` (**12,425** rows isolated) rather than misclassified as accounting revisions.
-- **Discontinued Operations & Spin-Offs ≠ Fraud**: Major corporate spin-offs (e.g., GE, Danaher) legitimately reclassify prior comparative continuing-operations lines inside routine `10-K`/`10-Q` filings under ASC 205-20. Always combine `little_r_silent` with spin-off context and discrete red flags (`Item 4.02`, `Item 4.01`, `NT 10-K/Q`).
-- **Honest Timestamps**: Records `available_at_precision` (`acceptance_datetime_plus_lag` with a 5-minute EDGAR dissemination buffer vs. `filing_date_only`); intraday times are never fabricated when SEC metadata omits `acceptanceDateTime`.
-
----
-
-## Local CLI & Cloud Reproducibility
+The tracked benchmark was fetched live from SEC EDGAR. Its 738 fact rows, 56 flag records and 10 issuer summaries retain the published schema. The checkout contains the derived tables and hashes. Reproducing the original extraction requires its source inputs. A fresh live pull produces a new snapshot and may yield different counts.
 
 ```bash
-pip install "git+https://github.com/automorphic-research/accounting-revisions-us.git"
-
-# Rebuild the 10-issuer live SEC EDGAR benchmark locally in ~20 seconds
-automorphic-revisions build-sample --out-dir datasets
-
-# Verify LF-normalized SHA-256 manifest
+pip install -e '.[dev]'
 automorphic-revisions verify-manifest datasets/manifest.json
 
-# Stream full U.S. universe (15,854 issuers) from official SEC bulk archives (Kaggle/Cloud ready)
+# Fetch a new 10-issuer sample into a separate directory (requires SEC access).
+automorphic-revisions build-sample --out-dir datasets_rebuilt
+
+# Build from supplied SEC bulk archives, including historical submission shards.
 automorphic-revisions build-bulk \
   --companyfacts-zip /path/to/companyfacts.zip \
   --submissions-zip /path/to/submissions.zip \
   --out-dir datasets_full
 ```
 
----
+The live sample reads the primary submissions response for each requested CIK. Use the bulk path for archived submissions. A historical feature table requires an explicit as-of cutoff, records available by that cutoff, and period and timestamp validation. The scorecard summarizes the entire supplied build window.
 
-## Governance & Disclaimer
+## Source and licenses
 
-Published by **Automorphic Research (得一研究)** strictly for open-source quantitative engineering, reproducible data auditing, and academic research. Nothing in this repository or dataset constitutes investment advice, a securities recommendation, an accounting allegation, or a solicitation to manage assets in Hong Kong or any other jurisdiction.
+SEC EDGAR is the official public regulatory source. The tables contain extracted numerical facts and filing metadata. Issuers author their filings and may include third-party material. Public access through EDGAR does not place those filings in the public domain. Automorphic Research licenses its curated compilation and original documentation under CC BY 4.0, to the extent it holds rights in them. The Python code is MIT licensed. [Data license](DATA_LICENSE) · [Code license](LICENSE)
+
+Automorphic Research publishes this project for quantitative engineering, data auditing and academic research. Maintained by [`alex10change`](https://github.com/alex10change) (Founder, Automorphic Research · `automorphic.ops@gmail.com`). Open to quantitative research exchange with institutions and independent researchers. Its screens do not constitute investment advice, a securities recommendation or an accounting allegation. [Automorphic Research](https://automorphic-research.github.io) · [GitHub organization](https://github.com/automorphic-research) · [Companion PIT auditor](https://github.com/automorphic-research/pit-spine-us)

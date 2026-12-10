@@ -140,8 +140,7 @@ TAG_TO_SPEC: dict[str, MetricSpec] = {
     tag: spec for spec in CORE_METRICS for tag in spec.tags
 }
 
-# Standard forward and reverse stock split multipliers to avoid misclassifying
-# split-adjusted comparative EPS values as accounting manipulation.
+# Candidate forward and reverse split multipliers for screening comparative EPS changes.
 COMMON_SPLIT_RATIOS: tuple[float, ...] = (
     2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 15.0, 20.0, 25.0, 50.0, 100.0,
     1.5, 1.25, 1.2, 1.1,

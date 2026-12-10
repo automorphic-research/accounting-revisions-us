@@ -1,10 +1,4 @@
-"""Cloud-native full-universe US SEC XBRL silent revision builder for Kaggle/Colab.
-
-Downloads official SEC public bulk archives (~2.3 GB total) directly into `/kaggle/temp/`
-(zero local VPN traffic, automatically discarded after run), streams all 10,000+ US
-issuers with bounded memory, and writes lean zstd-compressed Parquet tables + SHA-256
-manifest to `/kaggle/working/out/`.
-"""
+"""Download official SEC bulk archives and build Parquet tables for CIKs with matching records."""
 
 from __future__ import annotations
 

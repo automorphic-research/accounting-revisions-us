@@ -2,10 +2,18 @@ Creative Commons Attribution 4.0 International (CC BY 4.0)
 
 Copyright (c) 2026 Automorphic Research
 
-All public-domain-derived datasets, manifests, and research reports in `datasets/`
-and `reports/` are licensed under the Creative Commons Attribution 4.0 International
-License (https://creativecommons.org/licenses/by/4.0/).
+The v0.1.0-preview ledger uses publicly accessible SEC EDGAR Companyfacts and
+Submissions as its official regulatory source. Issuers author their filings.
+Access through EDGAR does not make an issuer's text, exhibits or third-party
+material a U.S. government work under 17 U.S.C. § 105.
 
-Primary source authority: U.S. Securities and Exchange Commission (SEC) EDGAR
-public XBRL companyfacts and submissions APIs (17 U.S.C. § 105 public domain).
-Zero proprietary vendor data or exchange market data is redistributed.
+The tables contain extracted numerical facts and filing metadata. Automorphic
+Research makes no claim of ownership over those underlying facts.
+
+Automorphic Research licenses its original selection and arrangement of the
+curated compilation, manifests, documentation and reports under CC BY 4.0 to
+the extent it holds rights in those contributions. Attribute Automorphic
+Research, link to the license and indicate changes when reusing licensed material.
+The license does not grant rights in third-party filing content.
+
+https://creativecommons.org/licenses/by/4.0/

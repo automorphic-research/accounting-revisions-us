@@ -1,25 +1,17 @@
-"""Core point-in-time SEC XBRL silent revision & accounting red-flag parser.
+"""Screen SEC XBRL comparative fact changes and extract filing red flags.
 
-Design invariants:
-  1. Same-tag exact-period comparison: compares values across sequential SEC
-     accessions strictly within the same `(raw_xbrl_tag, unit, period_start, period_end)`
-     key so accounting standard tag switches (e.g. ASC 606) never produce false revisions.
-  2. Split-adjustment guard: flags per-share comparative changes matching standard
-     forward/reverse stock-split multipliers (`split_adjusted_flag = True`).
-  3. Honest Big-R vs Little-r classification:
-     - `big_r_amended`: revised in an amended form (`10-K/A`, `10-Q/A`, `20-F/A`, `40-F/A`)
-       or within +/- 90 days of an Item 4.02 non-reliance 8-K.
-     - `little_r_silent`: revised silently inside a routine comparative `10-K` / `10-Q` / `20-F`
-       with no `/A` amendment and no associated Item 4.02 notice.
-  4. Honest timestamps: maps accession numbers to exact SEC `acceptanceDateTime` from
-     submissions metadata; falls back explicitly to `filing_date_only` rather than
-     fabricating intraday timestamps.
+The legacy labels `little_r_silent` and `big_r_amended` describe heuristic
+screening buckets. Determining an accounting error requires filing-level
+evidence. For example, ASC 205-20 discontinued-operations reclassifications
+can change comparative values in an unamended filing.
 """
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from itertools import pairwise
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -220,13 +212,22 @@ def extract_red_flags_from_submission(submission: dict[str, Any]) -> list[dict[s
     return red_flags
 
 
-def _near_item_402(revised_date: date | None, item_402_dates: list[date], window_days: int = 90) -> bool:
-    if revised_date is None or not item_402_dates:
-        return False
-    for d402 in item_402_dates:
-        if abs((revised_date - d402).days) <= window_days:
-            return True
-    return False
+def _item_402_window(revised_date: date, sorted_dates: list[date]) -> tuple[bool, int | None]:
+    """Return a prior/same-day match and the separate retrospective days to the next notice."""
+    index = bisect_right(sorted_dates, revised_date)
+    has_prior = index > 0 and (revised_date - sorted_dates[index - 1]).days <= 90
+    future_days = (sorted_dates[index] - revised_date).days if index < len(sorted_dates) else None
+    return has_prior, future_days if future_days is not None and future_days <= 90 else None
+
+
+def _relative_change(delta: float, baseline: float) -> float | None:
+    return delta / abs(baseline) if baseline != 0 else None
+
+
+def _direction(delta: float) -> str:
+    if delta == 0:
+        return "unchanged"
+    return "upward" if delta > 0 else "downward"
 
 
 def extract_revisions_from_companyfacts(
@@ -239,11 +240,14 @@ def extract_revisions_from_companyfacts(
     include_immaterial: bool = False,
     propagation_lag_minutes: int = 5,
 ) -> list[dict[str, Any]]:
-    """Extract bi-temporal Little-r silent and Big-R amended financial revisions.
+    """Screen each exact tag, unit and period against its first and preceding observations.
 
-    Compares the first periodic SEC filing for an exact `(raw_xbrl_tag, unit, start, end)`
-    against subsequent periodic filings reporting a different numeric value for that exact
-    historical period.
+    A change qualifies when it clears both floors against either baseline. At a
+    zero baseline the percentage is undefined and the absolute floor applies.
+    The heuristic label is known at filing-date resolution. Only a revised /A
+    form or a same-issuer Item 4.02 in the preceding 90 days (inclusive of the
+    filing date) promotes a row to big_r_amended. Future notice distances are
+    retrospective audit metadata and must be excluded from historical features.
     """
     cik = str(companyfacts.get("cik", "")).zfill(10)
     entity_name = str(companyfacts.get("entityName") or "").strip()
@@ -264,6 +268,7 @@ def extract_revisions_from_companyfacts(
                 d = _parse_iso_date(rf["filing_date"])
                 if d is not None:
                     item_402_dates.append(d)
+        item_402_dates.sort()
 
     facts_root = companyfacts.get("facts") or {}
     revisions: list[dict[str, Any]] = []
@@ -357,6 +362,8 @@ def extract_revisions_from_companyfacts(
                     first = enriched[0]
                     first_val = first["val"]
                     first_date = _parse_iso_date(first["filed"])
+                    if first_date is None:
+                        continue
                     first_adt_dt = _parse_acceptance_utc(first["adt"])
                     first_avail_str = (
                         (first_adt_dt + timedelta(minutes=propagation_lag_minutes)).strftime(
@@ -366,44 +373,48 @@ def extract_revisions_from_companyfacts(
                         else "unknown"
                     )
 
-                    prev_val = first_val
-                    for obs in enriched[1:]:
+                    for prev, obs in pairwise(enriched):
+                        prev_val = prev["val"]
                         rev_val = obs["val"]
                         # Only emit when value actually changes relative to the immediately preceding filing
-                        if abs(rev_val - prev_val) <= 1e-9:
+                        step = rev_val - prev_val
+                        if abs(step) <= 1e-9:
                             continue
 
                         delta_abs = rev_val - first_val
-                        delta_pct = (
-                            delta_abs / abs(first_val)
-                            if abs(first_val) > 1e-9
-                            else (1.0 if abs(delta_abs) > 0 else 0.0)
-                        )
+                        delta_pct = _relative_change(delta_abs, first_val)
+                        step_pct = _relative_change(step, prev_val)
                         abs_threshold = min_abs_per_share if spec.is_per_share else min_abs_usd
-                        is_material = abs(delta_pct) >= min_rel_change and abs(delta_abs) >= abs_threshold
+                        is_material = (
+                            delta_abs != 0
+                            and abs(delta_abs) >= abs_threshold
+                            and (delta_pct is None or abs(delta_pct) >= min_rel_change)
+                        ) or (
+                            abs(step) >= abs_threshold and (step_pct is None or abs(step_pct) >= min_rel_change)
+                        )
 
                         if not include_immaterial and not is_material:
-                            prev_val = rev_val
                             continue
 
-                        split_flag = (
-                            detect_split_ratio(first_val, rev_val) if spec.is_per_share else False
-                        )
                         rev_date = _parse_iso_date(obs["filed"])
-                        lag_days = (rev_date - first_date).days if (rev_date and first_date) else -1
-                        if lag_days < 0:
-                            prev_val = rev_val
+                        if rev_date is None or rev_date < first_date:
                             continue
 
-                        is_big_r = (obs["form"] in AMENDED_FORMS) or _near_item_402(
-                            rev_date, item_402_dates
-                        )
-                        if split_flag:
-                            rev_type = "split_adjusted_per_share"
-                        elif is_big_r:
+                        prior_402, future_402_days = _item_402_window(rev_date, item_402_dates)
+                        # Filing evidence takes precedence over a coincidental EPS ratio.
+                        # These rules screen comparative changes; an error verdict requires filing review.
+                        if obs["form"] in AMENDED_FORMS:
                             rev_type = "big_r_amended"
+                            rule = "form_amendment_suffix"
+                        elif prior_402:
+                            rev_type = "big_r_amended"
+                            rule = "prior_or_same_day_item_402"
+                        elif spec.is_per_share and detect_split_ratio(first_val, rev_val):
+                            rev_type = "split_adjusted_per_share"
+                            rule = "split_ratio_heuristic"
                         else:
                             rev_type = "little_r_silent"
+                            rule = "unamended_comparative_change"
 
                         rev_adt_dt = _parse_acceptance_utc(obs["adt"])
                         rev_avail_str = (
@@ -432,9 +443,12 @@ def extract_revisions_from_companyfacts(
                                 "first_filed_date": first["filed"],
                                 "first_available_at_utc": first_avail_str,
                                 "first_value": first_val,
+                                "prev_value": prev_val,
                                 "revised_accession": obs["accn"],
                                 "revised_form": obs["form"],
                                 "revised_filed_date": obs["filed"],
+                                "label_known_at_date": obs["filed"],
+                                "retrospective_future_402_days": future_402_days,
                                 "revised_available_at_utc": rev_avail_str,
                                 "available_at_precision": (
                                     "acceptance_datetime_plus_lag"
@@ -444,17 +458,22 @@ def extract_revisions_from_companyfacts(
                                 "revised_us_market_session": classify_us_market_session(obs["adt"]),
                                 "revised_value": rev_val,
                                 "delta_abs": round(delta_abs, 6),
-                                "delta_pct": round(delta_pct, 6),
+                                "delta_pct": round(delta_pct, 6) if delta_pct is not None else None,
+                                "delta_vs_prev_abs": round(step, 6),
+                                "delta_vs_prev_pct": round(step_pct, 6) if step_pct is not None else None,
+                                "direction": _direction(delta_abs),
+                                "direction_vs_prev": _direction(step),
                                 "is_downward_revision": delta_abs < 0,
                                 "is_material_revision": is_material,
-                                "split_adjusted_flag": split_flag,
+                                "split_adjusted_flag": rev_type == "split_adjusted_per_share",
                                 "revision_type": rev_type,
-                                "lag_days": lag_days,
+                                "revision_class": rev_type,
+                                "heuristic_rule_basis": rule,
+                                "lag_days": (rev_date - first_date).days,
                                 "first_sec_url": build_sec_filing_url(cik, first["accn"], first["pdoc"]),
                                 "revised_sec_url": build_sec_filing_url(cik, obs["accn"], obs["pdoc"]),
                             }
                         )
-                        prev_val = rev_val
 
     revisions.sort(
         key=lambda r: (

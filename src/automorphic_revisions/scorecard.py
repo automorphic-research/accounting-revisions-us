@@ -1,8 +1,9 @@
-"""Issuer-level historical financial revision integrity scorecard."""
+"""Issuer-level summaries of comparative changes and filing flags across a build window."""
 
 from __future__ import annotations
 
 from collections import defaultdict
+from statistics import median
 from typing import Any
 
 import pandas as pd
@@ -31,7 +32,11 @@ def build_issuer_scorecard(
     revisions: list[dict[str, Any]] | pd.DataFrame,
     red_flags: list[dict[str, Any]] | pd.DataFrame,
 ) -> pd.DataFrame:
-    """Aggregate revision and red-flag tables into an issuer-level scorecard."""
+    """Aggregate each issuer's full snapshot across the supplied build window.
+
+    Joining this scorecard to historical dates leaks later observations. An as-of
+    feature table requires aggregating only records known at each historical cutoff.
+    """
     rev_df = pd.DataFrame(revisions) if not isinstance(revisions, pd.DataFrame) else revisions.copy()
     rf_df = pd.DataFrame(red_flags) if not isinstance(red_flags, pd.DataFrame) else red_flags.copy()
 
@@ -72,11 +77,11 @@ def build_issuer_scorecard(
         ni_down = [
             float(r["delta_pct"])
             for r in downward
-            if r.get("canonical_metric") == "net_income"
+            if r.get("canonical_metric") == "net_income" and pd.notna(r["delta_pct"])
         ]
-        lags = sorted(int(r["lag_days"]) for r in non_split if r.get("lag_days", -1) >= 0)
-        med_lag = float(lags[len(lags) // 2]) if lags else 0.0
-        max_abs_pct = max((abs(float(r["delta_pct"])) for r in non_split), default=0.0)
+        lags = [int(r["lag_days"]) for r in non_split if r.get("lag_days", -1) >= 0]
+        med_lag = float(median(lags)) if lags else 0.0
+        max_abs_pct = max((abs(float(r["delta_pct"])) for r in non_split if pd.notna(r["delta_pct"])), default=0.0)
 
         out_rows.append(
             {
