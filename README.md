@@ -1,5 +1,9 @@
 # Automorphic Revisions
 
+![When a reported number changes](cover.png)
+
+**Inspection-only preview.** [Try a related macro revision example](https://automorphic-research.github.io/daily-essence/002.html). The example uses BLS data. This repository examines SEC filings.
+
 [![CI](https://github.com/automorphic-research/accounting-revisions-us/actions/workflows/ci.yml/badge.svg)](https://github.com/automorphic-research/accounting-revisions-us/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/automorphic-revisions)](https://pypi.org/project/automorphic-revisions/)
 [![Hugging Face dataset](https://img.shields.io/badge/Hugging%20Face-us--accounting--revisions--pit-ffd21e)](https://huggingface.co/datasets/automorphic-research/us-accounting-revisions-pit)
