@@ -4,6 +4,24 @@
 
 **Inspection-only preview.** [Try a related macro revision example](https://automorphic-research.github.io/daily-essence/002.html). The example uses BLS data. This repository examines SEC filings.
 
+## Offline example · diluted EPS of 1 → 1.3 → 1
+
+Use this source checkout and a clean CPython 3.12 environment (tested on 3.12.10). Install the pinned runtime once. For disconnected setup, first download the wheels on a connected machine with the same platform and Python version using `python -m pip download -r examples/requirements.txt -d wheels`. Transfer that directory alongside the checkout.
+
+```sh
+python -m pip install --no-index --find-links wheels -r examples/requirements.txt
+python -B examples/replay_eps.py
+```
+
+With the pinned packages installed, only the second command is needed. It calls the local parser with synthetic annual filings for one unchanged period. No SEC request or published snapshot is involved.
+
+| EPS (USD/share) | Change from first | Change from previous |
+|---|---|---|
+| 1.30 | +0.30 (+30%) | +0.30 (+30%) |
+| 1.00 | 0.00 (0%) | −0.30 (−23.0769%) |
+
+The script prints fractional changes (−0.230769 means −23.0769%). The reversal still clears the preceding-value screen. Both rows are heuristic `little_r_silent` cases. A separate audit adds an Item 4.02 one day after the reversal and checks that only retrospective metadata changes. Never use that future distance as a historical feature. Filing dates do not establish intraday receipt. This check does not repair previously published data.
+
 [![CI](https://github.com/automorphic-research/accounting-revisions-us/actions/workflows/ci.yml/badge.svg)](https://github.com/automorphic-research/accounting-revisions-us/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/automorphic-revisions)](https://pypi.org/project/automorphic-revisions/)
 [![Hugging Face dataset](https://img.shields.io/badge/Hugging%20Face-us--accounting--revisions--pit-ffd21e)](https://huggingface.co/datasets/automorphic-research/us-accounting-revisions-pit)
